@@ -1,47 +1,29 @@
 import 'dotenv/config';
-import joi, { number, string } from 'joi';
+import joi from 'joi';
 
-// Variables de entorno requeridas por el gateway y el cliente TCP de productos.
+// Variables de entorno que esta aplicacion necesita validar antes de arrancar.
 interface Envars{
     PORT:number;
-    PRODUCTS_MICROSERVICE_HOST:string;
-    PRODUCTS_MICROSERVICE_PORT:number;
-    
-    ORDERS_MICROSERVICE_HOST:string;
-    ORDERS_MICROSERVICE_PORT:number;
-
-    CATEGORIES_MICROSERVICE_HOST:string;
-    CATEGORIES_MICROSERVICE_PORT:number;
-
-
+    NATS_SERVERS:string;
 }
 
-// Define y valida el formato esperado para cada variable de entorno.
+// Requiere un puerto entero dentro del rango configurado; permite otras variables
+// porque, por ejemplo, la conexion de Prisma tambien se configura por entorno.
 const envsShema= joi.object<Envars>({
     PORT: joi.number().integer().max(123234567).min(1).required(),
-    PRODUCTS_MICROSERVICE_HOST: joi.string().required(),
-    PRODUCTS_MICROSERVICE_PORT: joi.number().integer().max(123234567).min(1).required(),
-    ORDERS_MICROSERVICE_HOST: joi.string().required(),
-    ORDERS_MICROSERVICE_PORT: joi.number().integer().max(123234567).min(1).required(),
-    CATEGORIES_MICROSERVICE_HOST: joi.string().required(),
-    CATEGORIES_MICROSERVICE_PORT: joi.number().integer().max(123234567).min(1).required(),
+    NATS_SERVERS: joi.string().required(),
 }).unknown(true);
 
-// Se recopilan todos los errores de validacion para reportarlos juntos.
+// abortEarly:false recopila los errores disponibles en vez de detenerse en el primero.
 const result = envsShema.validate(process.env,{abortEarly:false})
 if (result.error) {
-    // Impide que la aplicacion arranque con una configuracion incompleta o invalida.
+    // Fallar durante el arranque evita ejecutar la API con una configuracion incompleta.
     throw new Error(`config validator error: ${result.error.message}`);
 }
 const enVars = result.value;
 
-// Expone nombres tipados y consistentes para el resto de la aplicacion.
+// Expone la configuracion validada con nombres convenientes para el resto del codigo.
 export const envs ={
     port:enVars.PORT,
-    productsMicroserviceHost:enVars.PRODUCTS_MICROSERVICE_HOST,
-    productsMicroservicePort:enVars.PRODUCTS_MICROSERVICE_PORT,
-    ordersMicroserviceHost:enVars.ORDERS_MICROSERVICE_HOST,
-    ordersMicroservicePort:enVars.ORDERS_MICROSERVICE_PORT,
-    categoryMicroserviceHost:enVars.CATEGORIES_MICROSERVICE_HOST,
-    categoryMicroservicePort:enVars.CATEGORIES_MICROSERVICE_PORT,
+    nastsServers:enVars.NATS_SERVERS.split(',').map((server) => server.trim()).filter((server)=> server.length > 0),
 }as const;

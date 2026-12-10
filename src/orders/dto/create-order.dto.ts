@@ -1,19 +1,12 @@
-import { IsNumber,IsPositive,IsEnum, IsOptional} from 'class-validator';
-import { OrderStatusList,OrderStatus } from '../enum/order.enum.js';
-
+import { ArrayMinSize, IsArray, ValidateNested } from "class-validator";
+import { Type} from "class-transformer";
+import { OrderItemDto } from "./order-item.dto.js";
 export class CreateOrderDto {
-@IsNumber()
-@IsPositive()
-totalAmount!:number;
+    @IsArray()
+    @ArrayMinSize(1)
+    @ValidateNested({each:true})
+    @Type(()=>OrderItemDto)
 
-@IsNumber()
-@IsPositive()
-totalItem!:number;
 
-@IsEnum(OrderStatusList,{
-    message:`Possible status values are ${OrderStatusList.join(',')}`,
-})
-@IsOptional()
-status: OrderStatus = OrderStatus.PENDING;
-
+    items!:OrderItemDto[];
 }
